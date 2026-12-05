@@ -1,5 +1,8 @@
 // swift-tools-version: 6.0
 import PackageDescription
+import Foundation
+
+let hosted = ProcessInfo.processInfo.environment["HYPE_NATIVE_MODULE"] == "1"
 
 let package = Package(
     name: "Hype",
@@ -10,7 +13,7 @@ let package = Package(
     // AppleMusicProvider's ApplicationMusicPlayer path is guarded out.
     platforms: [.macOS(.v15), .iOS(.v17), .tvOS(.v16), .watchOS(.v10)],
     products: [
-        .executable(name: "Hype", targets: ["Hype"]),
+        hosted ? .library(name: "HypeNative", type: .dynamic, targets: ["Hype"]) : .executable(name: "Hype", targets: ["Hype"]),
         .executable(name: "HypePacmanTestbedBuilder", targets: ["HypePacmanTestbedBuilder"]),
         .executable(name: "hypetalk", targets: ["HypeCLI"]),
         .executable(name: "hype-mlx-probe", targets: ["HypeMLXProbe"]),
@@ -29,7 +32,19 @@ let package = Package(
         .package(url: "https://github.com/huggingface/swift-transformers", exact: "1.3.4"),
     ],
     targets: [
-        .executableTarget(
+        hosted ? .target(
+            name: "Hype",
+            dependencies: ["HypeCore", "HypeMLX"],
+            path: "Sources/Hype",
+            exclude: ["SpriteKit/README.md"],
+            resources: [
+                .process("Resources/HypeDocIcon.icns"),
+                .process("Resources/AppIcon.icns"),
+                .process("Resources/OpenSourceManifest.json"),
+            ],
+            swiftSettings: [.define("NATIVE_MODULE")]
+        ) : 
+.executableTarget(
             name: "Hype",
             dependencies: ["HypeCore", "HypeMLX"],
             path: "Sources/Hype",

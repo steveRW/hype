@@ -281,7 +281,9 @@ extension Notification.Name {
     static let hypeQuit = Notification.Name("hypeQuit")
 }
 
+#if !NATIVE_MODULE
 @main
+#endif
 struct HypeApp: App {
     @NSApplicationDelegateAdaptor(HypeAppDelegate.self) var appDelegate
 
@@ -409,26 +411,11 @@ struct HypeDocumentWrapper: FileDocument {
     }
 
     init(configuration: ReadConfiguration) throws {
-        if configuration.file.isDirectory {
-            self.document = try HypeSQLiteStackStore().load(from: configuration.file)
-            return
-        }
-
-        guard let data = configuration.file.regularFileContents else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        guard StackImportRuntime.isAvailable else {
-            let status = StackImportRuntime.status
-            throw HyperCardImportError.stackimportUnavailable(status.detail ?? status.aboutLine)
-        }
-        self.document = try StackImportCImporter().importStack(
-            data: data,
-            sourceFileName: configuration.file.preferredFilename
-        ).document
+        self.document = try HypeDocumentFileCodec.read(configuration.file)
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        try HypeSQLiteStackStore().fileWrapper(for: document)
+        try HypeDocumentFileCodec.write(document)
     }
 }
 
